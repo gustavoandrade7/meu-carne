@@ -1,0 +1,15 @@
+{
+  "name": "meu-carne",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "meu-carne", "database_id": "a1d034d7-5870-43b1-aa63-318ff36fe304" }
+  ],
+  // No máximo 60 gravações por minuto por IP
+  "ratelimits": [
+    { "name": "LIMITE", "namespace_id": "20261229", "simple": { "limit": 60, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
+}
