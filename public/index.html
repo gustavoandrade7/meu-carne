@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meu Carnê: descubra quanto guardar por mês para a sua meta</title>
+  <meta name="description" content="Diga quanto você quer juntar e até quando. O Meu Carnê mostra o valor de cada mês e acompanha o progresso com você.">
+  <meta property="og:title" content="Meu Carnê: um carnê que você paga para você">
+  <meta property="og:description" content="Descubra quanto guardar por mês e acompanhe sua meta, folha por folha.">
+  <meta name="theme-color" content="#e6edf8">
+  <link rel="icon" href="/icone.svg" type="image/svg+xml">
+  <link rel="preload" href="/fontes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/estilo.css">
+  <script type="module" src="/js/inicio.js"></script>
+</head>
+<body>
+  <header class="topo largura">
+    <a class="marca" href="/"><img src="/icone.svg" alt="" width="32" height="32">Meu Carnê</a>
+    <a href="/app" data-ir-app>Minhas metas</a>
+  </header>
+  <main>
+    <section class="abertura largura">
+      <div>
+        <h1>Um carnê que você paga para você</h1>
+        <p class="destaque">Diga quanto quer juntar e até quando. Você vê o valor de cada mês e preenche uma folha por vez, até chegar lá.</p>
+      </div>
+      <form id="simulador" class="papel picotado" novalidate>
+        <div class="campo">
+          <label for="valor">Quanto você quer juntar?</label>
+          <div class="com-prefixo"><span aria-hidden="true">R$</span><input id="valor" inputmode="decimal" autocomplete="off" value="10.000,00"></div>
+        </div>
+        <div class="campo">
+          <label for="limite">Até quando?</label>
+          <input id="limite" type="date" required>
+        </div>
+        <div class="resultado" aria-live="polite">
+          <span id="res-rotulo">Guarde por mês</span>
+          <strong id="res-valor">&nbsp;</strong>
+          <span id="res-detalhe">&nbsp;</span>
+        </div>
+        <button class="botao" type="submit">Criar esta meta</button>
+        <p class="miudo">Grátis e sem cadastro.</p>
+      </form>
+    </section>
+    <section class="largura" aria-label="Prévia do seu carnê">
+      <ol id="previa" class="previa"></ol>
+    </section>
+    <section class="faixa">
+      <div class="largura">
+        <h2>Como funciona</h2>
+        <ol class="passos">
+          <li><h3>Cadastre a meta</h3><p>Dê um nome, o valor e a data limite. Se já tem algo guardado, conte também.</p></li>
+          <li><h3>Guarde o valor do mês</h3><p>O dinheiro fica onde você preferir. Aqui você anota cada aporte, retirada ou rendimento.</p></li>
+          <li><h3>Veja o carnê se preencher</h3><p>Atrasou um mês? O restante é redistribuído nos próximos, e você já vê o novo valor.</p></li>
+        </ol>
+      </div>
+    </section>
+  </main>
+  <footer class="rodape largura">
+    <p>O Meu Carnê faz contas e organiza seus registros. Ele não guarda dinheiro nem recomenda investimentos. Usamos um cookie para reconhecer suas metas neste navegador e contar visitas.</p>
+    <a href="/origens">De onde vêm as visitas</a>
+  </footer>
+</body>
+</html>

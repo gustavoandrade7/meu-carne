@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>De onde vêm as visitas | Meu Carnê</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#e6edf8">
+  <link rel="icon" href="/icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/estilo.css">
+  <script type="module" src="/js/origens.js"></script>
+</head>
+<body>
+  <header class="topo largura">
+    <a class="marca" href="/"><img src="/icone.svg" alt="" width="32" height="32">Meu Carnê</a>
+    <a href="/app">Minhas metas</a>
+  </header>
+  <main class="largura origens">
+    <h1>De onde vêm as visitas</h1>
+    <p id="frase" class="destaque" aria-live="polite">Carregando…</p>
+    <div class="papel rolagem" id="quadro" hidden>
+      <table>
+        <thead><tr><th scope="col">Origem</th><th scope="col">Mídia</th><th scope="col">Campanha</th><th scope="col" class="num">Visitas</th><th scope="col" class="num">Viraram meta</th><th scope="col">Conversão</th></tr></thead>
+        <tbody id="linhas"></tbody>
+      </table>
+    </div>
+    <h2>Como contamos</h2>
+    <ul class="texto">
+      <li>Recarregar a página em até 30 minutos conta como a mesma visita. Um link com UTM diferente conta como visita nova.</li>
+      <li>Cada visita converte no máximo uma vez, mesmo que a pessoa crie várias metas.</li>
+      <li>Se alguém veio de uma campanha e voltou depois digitando o endereço, a campanha recebe o crédito por até 30 dias.</li>
+    </ul>
+    <h2>Monte um link para testar</h2>
+    <form id="montar" class="montar">
+      <div class="campo"><label for="m-source">Origem</label><input id="m-source" value="instagram" required></div>
+      <div class="campo"><label for="m-medium">Mídia</label><input id="m-medium" value="bio"></div>
+      <div class="campo"><label for="m-campaign">Campanha</label><input id="m-campaign" value="ano-novo"></div>
+    </form>
+    <p><a id="link" href="/"></a></p>
+  </main>
+</body>
+</html>
