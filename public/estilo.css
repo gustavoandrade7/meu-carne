@@ -166,7 +166,7 @@ input::placeholder { color: #6d76a0; opacity: 1; }
 .legenda .chave-plano::before { border-top: 2px dashed var(--tinta-leve); }
 .leitura { font-size: .95rem; }
 
-.aviso { position: fixed; left: 50%; bottom: 1.25rem; translate: -50% 0; max-width: calc(100% - 2rem); padding: .75rem 1.2rem; border-radius: var(--raio); background: var(--tinta); color: #fff; font-weight: 600; z-index: 5; }
+.aviso { position: fixed; left: 50%; bottom: 1.25rem; translate: -50% 0; width: max-content; max-width: calc(100% - 2rem); padding: .75rem 1.2rem; border-radius: var(--raio); background: var(--tinta); color: #fff; font-weight: 600; z-index: 5; }
 .aviso:empty { padding: 0; }
 dialog { color: inherit; width: min(440px, 100% - 2.5rem); }
 dialog::backdrop { background: rgb(22 33 91 / .55); }
