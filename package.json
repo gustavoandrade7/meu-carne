@@ -1,0 +1,16 @@
+{
+  "name": "meu-carne",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Acompanhe uma meta financeira como um carnê que você paga para você mesmo.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "npm run banco:local && npx wrangler@4 dev",
+    "banco:local": "npx wrangler@4 d1 migrations apply meu-carne --local",
+    "banco:producao": "npx wrangler@4 d1 migrations apply meu-carne --remote",
+    "test": "node --test testes/calculo.test.js",
+    "test:api": "node --test testes/api.test.js",
+    "publicar": "npm test && npm run banco:producao && npx wrangler@4 deploy"
+  }
+}
