@@ -98,7 +98,8 @@ export function resumoDaMeta(meta, hoje) {
   const cicloFim = ciclosRestantes === 1 ? meta.limite : somarDias(somarMeses(meta.inicio, cicloAtual + 1), -1);
 
   const saldoNoInicioDoCiclo = meta.inicial + somar(meta.movimentacoes.filter((m) => m.data < cicloInicio));
-  const mensal = depositoMensal(saldoNoInicioDoCiclo, meta.alvo, ciclosRestantes, taxa);
+  // No último mês não dá para contar com rendimento futuro: vale tudo o que falta.
+  const mensal = depositoMensal(saldoNoInicioDoCiclo, meta.alvo, ciclosRestantes, ciclosRestantes === 1 ? 0 : taxa);
   // Rendimento aumenta o saldo, mas não conta como dinheiro que a pessoa guardou.
   const guardadoNoCiclo = somar(
     meta.movimentacoes.filter((m) => m.data >= cicloInicio && m.tipo !== 'rendimento'),
@@ -117,7 +118,7 @@ export function resumoDaMeta(meta, hoje) {
     saldo,
     falta,
     // Arredonda para baixo: 100% só aparece quando a meta foi mesmo batida.
-    percentual: Math.max(0, Math.min(100, Math.floor((saldo / meta.alvo) * 100))),
+    percentual: Math.max(0, Math.min(100, Math.floor((saldo * 100) / meta.alvo))),
     situacao,
     totalCiclos,
     cicloAtual,

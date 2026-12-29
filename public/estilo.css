@@ -76,6 +76,7 @@ input:not([type=radio]) {
   width: 100%; min-width: 0; padding: .65rem .75rem; border: 1.5px solid var(--tinta-leve); border-radius: var(--raio);
   background: #fff; color: inherit; font: inherit; min-height: 2.9rem;
 }
+input[aria-invalid=true]:not([type=radio]) { border-color: var(--carimbo); box-shadow: 0 0 0 1px var(--carimbo); }
 input::placeholder { color: #6d76a0; opacity: 1; }
 .com-prefixo { position: relative; }
 .com-prefixo span { position: absolute; left: .75rem; top: 50%; translate: 0 -50%; color: var(--tinta-leve); }
@@ -165,13 +166,13 @@ input::placeholder { color: #6d76a0; opacity: 1; }
 .legenda .chave-plano::before { border-top: 2px dashed var(--tinta-leve); }
 .leitura { font-size: .95rem; }
 
-.aviso { position: fixed; left: 50%; bottom: 1.25rem; translate: -50% 0; max-width: calc(100% - 2rem); padding: .75rem 1.2rem; border-radius: var(--raio); background: var(--tinta); color: #fff; font-weight: 600; z-index: 5; }
+.aviso { position: fixed; left: 50%; bottom: 1.25rem; translate: -50% 0; width: max-content; max-width: calc(100% - 2rem); padding: .75rem 1.2rem; border-radius: var(--raio); background: var(--tinta); color: #fff; font-weight: 600; z-index: 5; }
 .aviso:empty { padding: 0; }
 dialog { color: inherit; width: min(440px, 100% - 2.5rem); }
 dialog::backdrop { background: rgb(22 33 91 / .55); }
 
 /* ---------- Origens ---------- */
-.origens { padding-block: 1.5rem 4rem; display: grid; gap: 1.25rem; }
+.origens { padding-block: 1.5rem 4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .origens h2 { margin-top: 1rem; }
 .rolagem { overflow-x: auto; padding: .5rem 1.25rem; }
 table { width: 100%; border-collapse: collapse; }

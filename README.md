@@ -72,7 +72,7 @@ Para publicar na sua conta da Cloudflare: `npx wrangler@4 d1 create meu-carne`, 
 
 ## Limites conhecidos
 
-- As metas ficam presas ao navegador: limpar os cookies perde o acesso ([próximo passo](../../issues?q=is%3Aissue+is%3Aopen)).
+- As metas ficam presas ao navegador: limpar os cookies, ou passar um ano sem abrir, perde o acesso ([próximo passo](../../issues?q=is%3Aissue+is%3Aopen)).
 - O painel de origens é público de propósito, para a avaliação. Em uso real ficaria atrás de login.
 - Bloqueadores de rastreamento podem impedir o registro de algumas visitas.
 

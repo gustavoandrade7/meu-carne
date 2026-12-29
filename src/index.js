@@ -60,14 +60,20 @@ async function rotear(request, env, [recurso, id, sub, subId]) {
 
 // ---------- Pessoa: um código aleatório no cookie, sem cadastro nem senha ----------
 
+function lerCodigo(request) {
+  return request.headers.get('Cookie')?.match(new RegExp(`(?:^|;\\s*)${COOKIE}=([\\w-]{36})(?:;|$)`))?.[1];
+}
+
 async function lerPessoa(request) {
-  const codigo = request.headers.get('Cookie')?.match(new RegExp(`(?:^|;\\s*)${COOKIE}=([\\w-]{36})(?:;|$)`))?.[1];
+  const codigo = lerCodigo(request);
   return codigo ? hash(codigo) : null;
 }
 
+const gravarCookie = (codigo) => ({ 'Set-Cookie': `${COOKIE}=${codigo}; Path=/; Max-Age=${UM_ANO}; HttpOnly; Secure; SameSite=Lax` });
+
 async function novaPessoa() {
   const codigo = crypto.randomUUID();
-  return { pessoa: await hash(codigo), cookie: { 'Set-Cookie': `${COOKIE}=${codigo}; Path=/; Max-Age=${UM_ANO}; HttpOnly; Secure; SameSite=Lax` } };
+  return { pessoa: await hash(codigo), cookie: gravarCookie(codigo) };
 }
 
 async function hash(texto) {
@@ -141,10 +147,11 @@ async function excluirMeta(env, pessoa, id) {
 // O saldo é conferido dentro do próprio comando SQL: dois cliques ao mesmo tempo não deixam saldo negativo.
 
 async function criarMovimentacao(request, env, pessoa, metaId) {
-  const m = validarMovimentacao(await lerCorpo(request), hojeEmSaoPaulo());
-  const meta = await env.DB.prepare(`SELECT (SELECT COUNT(*) FROM movimentacoes WHERE meta_id = metas.id) AS total
+  const corpo = await lerCorpo(request);
+  const meta = await env.DB.prepare(`SELECT inicio, (SELECT COUNT(*) FROM movimentacoes WHERE meta_id = metas.id) AS total
     FROM metas WHERE id = ? AND pessoa_id = ?`).bind(metaId, pessoa).first();
   if (!meta) return naoEncontrada();
+  const m = validarMovimentacao(corpo, meta.inicio, hojeEmSaoPaulo());
   if (meta.total >= MAX_MOVIMENTACOES) return erro('Esta meta chegou ao limite de movimentações.', 409);
 
   const id = crypto.randomUUID();
@@ -169,10 +176,12 @@ async function excluirMovimentacao(env, pessoa, metaId, id) {
 async function registrarVisita(request, env) {
   const visita = validarVisita(await lerCorpo(request), new URL(request.url).hostname);
   let pessoa = await lerPessoa(request);
-  let cookie = {};
+  let cookie;
   if (pessoa) {
+    // Cada visita renova o prazo do cookie: quem continua usando não perde as metas depois de um ano.
+    cookie = gravarCookie(lerCodigo(request));
     const ultima = await env.DB.prepare('SELECT * FROM visitas WHERE pessoa_id = ? ORDER BY criada_em DESC LIMIT 1').bind(pessoa).first();
-    if (ultima && mesmaVisita(visita, ultima)) return json({ nova: false });
+    if (ultima && mesmaVisita(visita, ultima)) return json({ nova: false }, 200, cookie);
   } else {
     ({ pessoa, cookie } = await novaPessoa());
   }
@@ -190,6 +199,7 @@ function mesmaVisita(visita, ultima) {
     const mesmoLink = Object.entries(visita.utm).every(([campo, valor]) => ultima[`utm_${campo}`] === valor);
     return mesmoLink && ultima.criada_em >= minutosAtras(30);
   }
+  if (visita.origem !== 'direto' && visita.origem !== ultima.origem) return false; // chegou por outro site
   return visita.pagina === '/app' || ultima.criada_em >= minutosAtras(30);
 }
 
