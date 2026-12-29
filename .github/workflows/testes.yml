@@ -1,0 +1,22 @@
+name: Testes
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Cálculo
+        run: npm test
+      - name: API
+        run: |
+          npm run dev > servidor.log 2>&1 &
+          timeout 120 bash -c 'until curl -sf localhost:8787/api/metas; do sleep 1; done' || (cat servidor.log; exit 1)
+          npm run test:api
