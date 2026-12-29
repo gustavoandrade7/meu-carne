@@ -16,7 +16,7 @@ function navegador() {
       body: corpo && JSON.stringify(corpo),
     });
     cookie = r.headers.get('set-cookie')?.split(';')[0] ?? cookie;
-    return { status: r.status, corpo: await r.json() };
+    return { status: r.status, corpo: await r.json(), renovou: r.headers.has('set-cookie') };
   };
 }
 
@@ -52,6 +52,7 @@ test('movimentações: o saldo nunca fica negativo', async () => {
   assert.deepEqual(retiradas.map((r) => r.status).sort(), [201, 409]);
   assert.equal((await api('DELETE', `metas/${id}/movimentacoes/${aporte.corpo.id}`)).status, 409);
   assert.equal((await mover('aporte', 100, somarDias(hoje, 1))).status, 400);
+  assert.equal((await mover('aporte', 100, somarDias(hoje, -1))).status, 400, 'antes da criação da meta');
   await api('DELETE', `metas/${id}`);
 });
 
@@ -82,4 +83,15 @@ test('origens: visita com UTM vira conversão uma única vez', async () => {
   for (let i = 0; i < 2; i++) ids.push((await api('POST', 'metas', metaValida)).corpo.id);
   assert.equal((await linha()).convertidas, 1);
   for (const id of ids) await api('DELETE', `metas/${id}`);
+});
+
+test('visitas: site de origem não se perde e o cookie é renovado', async () => {
+  const api = navegador();
+  await api('POST', 'visitas', { pagina: '/' });
+  const recarga = await api('POST', 'visitas', { pagina: '/' });
+  assert.equal(recarga.corpo.nova, false);
+  assert.equal(recarga.renovou, true);
+  const google = { pagina: '/', referencia: 'https://www.google.com/' };
+  assert.equal((await api('POST', 'visitas', google)).corpo.nova, true);
+  assert.equal((await api('POST', 'visitas', google)).corpo.nova, false);
 });

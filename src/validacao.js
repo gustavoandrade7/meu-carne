@@ -26,11 +26,12 @@ export function validarMeta(corpo, hoje, limiteAtual = null) {
   return { nome, alvo, inicial, taxaAnual, limite };
 }
 
-export function validarMovimentacao(corpo, hoje) {
+export function validarMovimentacao(corpo, inicio, hoje) {
   const { tipo, valor, data } = corpo;
   exigir(TIPOS.includes(tipo), 'Escolha aporte, retirada ou rendimento.');
   exigir(inteiroEntre(valor, 1, VALOR_MAXIMO), 'Informe um valor maior que zero.');
-  exigir(dataValida(data) && data >= '2000-01-01', 'Informe a data da movimentação.');
+  exigir(dataValida(data), 'Informe a data da movimentação.');
+  exigir(data >= inicio, 'A data é anterior à criação da meta. Some esse valor em "Quanto você já tem", na edição da meta.');
   exigir(data <= hoje, 'A data não pode ser no futuro.');
   return { tipo, valor, data, nota: texto(corpo.nota, 80) };
 }

@@ -1,4 +1,4 @@
-import { depositoMensal, hojeEmSaoPaulo, mesesAteAlvo, mesesCompletos, resumoDaMeta, somarDias, somarMeses, taxaMensal } from './calculo.js';
+import { hojeEmSaoPaulo, mesesAteAlvo, mesesCompletos, resumoDaMeta, somarDias, somarMeses, taxaMensal } from './calculo.js';
 import { data, dia, lerReais, mes, meses, reais, valorDeCampo } from './formato.js';
 import { chamar, registrarVisita } from './api.js';
 import { achar, el } from './dom.js';
@@ -75,10 +75,13 @@ function campoDinheiro(centavos) {
   return entrada;
 }
 
+const erroNoCampo = (campo, mensagem) => Object.assign(new Error(mensagem), { campo });
+
 /** Envia um formulário: trava o botão, mostra o erro no lugar e devolve o controle à pessoa. */
 function aoEnviar(formulario, acao) {
   const erro = el('p', { class: 'erro', role: 'alert' });
   formulario.append(erro);
+  formulario.addEventListener('input', (e) => e.target.removeAttribute('aria-invalid'));
   formulario.addEventListener('submit', async (evento) => {
     evento.preventDefault();
     const botao = formulario.querySelector('[type=submit]');
@@ -88,6 +91,8 @@ function aoEnviar(formulario, acao) {
       await acao();
     } catch (e) {
       erro.textContent = e.message;
+      e.campo?.setAttribute('aria-invalid', 'true');
+      e.campo?.focus();
     } finally {
       botao.disabled = false;
     }
@@ -160,14 +165,21 @@ function telaDeFormulario(meta) {
     inicial: inicial.value.trim() ? lerReais(inicial.value) : 0,
     taxaAnual: taxa.value.trim() ? lerReais(taxa.value.replace('%', '')) : 0,
   });
+  const conferir = (d) => {
+    if (!d.alvo) return erroNoCampo(alvo, 'Digite o valor objetivo, como 10.000,00.');
+    if (!d.limite) return erroNoCampo(limite, 'Escolha a data limite.');
+    if (d.limite <= hoje && d.limite !== meta?.limite) return erroNoCampo(limite, 'A data limite precisa ser depois de hoje.');
+    if (d.inicial === null) return erroNoCampo(inicial, 'Confira o valor que você já tem. Exemplo: 500,00.');
+    if (d.inicial >= d.alvo) return erroNoCampo(inicial, 'O valor que você já tem precisa ser menor que o objetivo.');
+    if (d.taxaAnual === null || d.taxaAnual > 10_000) return erroNoCampo(taxa, 'Confira o rendimento, de 0 a 100% ao ano. Exemplo: 10,5.');
+    return null;
+  };
   const atualizarPrevia = () => {
     const d = ler();
-    const valida = d.alvo && d.limite > hoje && d.inicial !== null && d.taxaAnual !== null && d.inicial < d.alvo;
-    if (!valida) return previa.replaceChildren('Preencha o valor e a data para ver quanto guardar por mês.');
+    const problema = conferir(d);
+    if (problema) return previa.replaceChildren(problema.message);
     // Ao editar, a conta considera o que já foi movimentado.
-    const mensal = meta
-      ? resumoDaMeta({ ...meta, ...d }, hoje).mensal
-      : depositoMensal(d.inicial, d.alvo, Math.max(1, mesesCompletos(hoje, d.limite)), taxaMensal(d.taxaAnual));
+    const { mensal } = resumoDaMeta({ inicio: hoje, movimentacoes: [], ...meta, ...d }, hoje);
     previa.replaceChildren('Você vai guardar ', el('strong', {}, reais(mensal)), ' por mês.');
   };
 
@@ -176,7 +188,7 @@ function telaDeFormulario(meta) {
     campo('alvo', 'Valor objetivo', alvo),
     campo('limite', 'Data limite', limite),
     campo('inicial', 'Quanto você já tem (opcional)', inicial),
-    campo('taxa', 'Rendimento esperado, em % ao ano (opcional)', taxa, 'Se o dinheiro vai render, a parcela mensal diminui. O resultado é uma estimativa.'),
+    campo('taxa', 'Rendimento esperado, em % ao ano (opcional)', taxa, 'Reduz o valor mensal. É uma estimativa: para a conta fechar, registre os rendimentos quando eles caírem.'),
     previa,
     el('div', { class: 'acoes' },
       el('button', { class: 'botao', type: 'submit' }, meta ? 'Salvar alterações' : 'Criar meta'),
@@ -184,10 +196,8 @@ function telaDeFormulario(meta) {
 
   aoEnviar(formulario, async () => {
     const d = ler();
-    if (!d.nome.trim()) throw new Error('Dê um nome para a meta.');
-    if (!d.alvo) throw new Error('Digite o valor objetivo, como 10.000,00.');
-    if (d.inicial === null) throw new Error('Confira o valor que você já tem. Exemplo: 500,00.');
-    if (d.taxaAnual === null) throw new Error('Confira o rendimento. Exemplo: 10,5.');
+    const problema = d.nome.trim() ? conferir(d) : erroNoCampo(nome, 'Dê um nome para a meta.');
+    if (problema) throw problema;
     const { id } = await chamar(meta ? 'PUT' : 'POST', meta ? `metas/${meta.id}` : 'metas', d);
     sessionStorage.removeItem('simulacao');
     await carregar();
@@ -234,16 +244,16 @@ function quadroDoMes(meta, r) {
   }
   return quadro('Guarde por mês', reais(r.mensal),
     el('p', {}, r.faltaNoCiclo
-      ? [`De ${dia(r.cicloInicio)} a ${dia(r.cicloFim)} você guardou ${reais(r.guardadoNoCiclo)}. `, el('strong', {}, `Faltam ${reais(r.faltaNoCiclo)}.`)]
+      ? [`De ${dia(r.cicloInicio)} a ${dia(r.cicloFim)} você ${r.guardadoNoCiclo < 0 ? `retirou ${reais(-r.guardadoNoCiclo)} a mais do que guardou` : `guardou ${reais(r.guardadoNoCiclo)}`}. `, el('strong', {}, `Faltam ${reais(r.faltaNoCiclo)}.`)]
       : [el('strong', {}, 'Mês garantido. '), `O próximo começa em ${dia(somarDias(r.cicloFim, 1))}.`]),
     el('p', { class: 'miudo' }, r.situacao === 'atrasada'
-      ? `Você está ${reais(-r.diferencaDoPlano)} atrás do plano. O valor mensal já considera isso.`
+      ? `Você está ${reais(-r.diferencaDoPlano)} atrás do plano. ${r.ciclosRestantes === 1 ? 'Este é o último mês.' : 'O que faltar neste mês se divide pelos próximos.'}${meta.taxaAnual ? ' Se o dinheiro rendeu, registre o rendimento.' : ''}`
       : `${r.ciclosRestantes === 1 ? 'Este é o último mês' : `Restam ${meses(r.ciclosRestantes)}`}, contando com este.`));
 }
 
 function quadroDeRegistro(meta) {
   const valor = campoDinheiro();
-  const quando = el('input', { type: 'date', required: true, max: hoje, value: hoje });
+  const quando = el('input', { type: 'date', required: true, min: meta.inicio, max: hoje, value: hoje });
   const nota = el('input', { maxlength: 80, autocomplete: 'off', placeholder: '13º salário' });
   const botao = el('button', { class: 'botao', type: 'submit' }, 'Registrar aporte');
   const escolhido = () => formulario.querySelector('input[name=tipo]:checked').value;
@@ -254,11 +264,13 @@ function quadroDeRegistro(meta) {
     campo('mov-valor', 'Valor', valor), campo('mov-data', 'Data', quando), campo('mov-nota', 'Observação (opcional)', nota), botao);
   aoEnviar(formulario, async () => {
     const lido = lerReais(valor.value);
-    if (!lido) throw new Error('Digite um valor maior que zero, como 250,00.');
+    if (!lido) throw erroNoCampo(valor, 'Digite um valor maior que zero, como 250,00.');
     const tipo = escolhido();
     await chamar('POST', `metas/${meta.id}/movimentacoes`, { tipo, valor: lido, data: quando.value, nota: nota.value });
     await carregar();
     mostrar();
+    // A tela foi refeita: devolve o foco para quem usa teclado ou leitor de tela.
+    tela.querySelector('.q-registro [type=submit]').focus({ preventScroll: true });
     avisar(`${TIPOS[tipo]} de ${reais(lido)} registrad${tipo === 'retirada' ? 'a' : 'o'}`);
   });
   return el('section', { class: 'papel q-registro' }, el('h2', {}, 'Registrar movimentação'), formulario);
@@ -293,7 +305,7 @@ function quadroDeSimulacao(meta, r) {
 function quadroDoHistorico(meta) {
   const { movimentacoes } = meta;
   return el('section', { class: 'papel q-historico' },
-    el('div', { class: 'cabeca' }, el('h2', {}, 'Movimentações'),
+    el('div', { class: 'cabeca' }, el('h2', { id: 'titulo-historico', tabindex: '-1' }, 'Movimentações'),
       movimentacoes.length > 0 && el('button', { class: 'botao claro', type: 'button', onclick: () => baixarCsv(meta) }, 'Baixar planilha')),
     movimentacoes.length === 0 && el('p', {}, 'Nada por aqui ainda. Registre seu primeiro aporte e veja o carnê se preencher.'),
     el('ul', { class: 'movimentos' }, movimentacoes.map((m) => el('li', {},
@@ -319,6 +331,7 @@ async function excluirMovimentacao(meta, m) {
     await chamar('DELETE', `metas/${meta.id}/movimentacoes/${m.id}`);
     await carregar();
     mostrar();
+    achar('titulo-historico').focus({ preventScroll: true });
     avisar('Movimentação excluída');
   } catch (e) { avisar(e.message); }
 }

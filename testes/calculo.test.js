@@ -78,6 +78,19 @@ test('100% só quando bate a meta; prazo vencido tem situação própria', () =>
   assert.equal(resumoDaMeta(meta(), '2027-01-10').situacao, 'atrasada');
 });
 
+test('percentual não perde um ponto por ponto flutuante', () => {
+  for (const pct of [29, 57, 58]) {
+    assert.equal(resumoDaMeta(meta({ alvo: 10_000, inicial: pct * 100 }), '2026-01-10').percentual, pct);
+  }
+});
+
+test('no último mês cobra tudo o que falta, sem contar com rendimento futuro', () => {
+  const base = { alvo: 100_000, inicial: 50_000, taxaAnual: 1000, limite: '2026-02-10' };
+  assert.equal(resumoDaMeta(meta(base), '2026-01-10').faltaNoCiclo, 50_000);
+  const quase = resumoDaMeta(meta({ ...base, movimentacoes: [mov('aporte', 49_602, '2026-01-10')] }), '2026-01-10');
+  assert.equal(quase.faltaNoCiclo, 398);
+});
+
 test('prazo menor que um mês vira um ciclo só', () => {
   const r = resumoDaMeta(meta({ limite: '2026-01-25' }), '2026-01-10');
   assert.equal(r.mensal, 1_200_000);
